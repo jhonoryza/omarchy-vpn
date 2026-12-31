@@ -1,0 +1,42 @@
+#!/bin/bash
+# vpn-status — one-line JSON snapshot of ~/vpn wg-quick configs and active
+# WireGuard interfaces, for the vm.vpn shell plugin. Reads file names only;
+# never reads or prints config contents.
+#
+# Usage: vpn-status <config-dir>
+set -u
+
+dir="${1:-$HOME/vpn}"
+exists=false
+if [ -d "$dir" ]; then
+  exists=true
+fi
+
+active="$(wg show interfaces 2>/dev/null || true)"
+
+files=()
+if [ "$exists" = true ]; then
+  shopt -s nullglob
+  for f in "$dir"/*.conf; do
+    [ -f "$f" ] || continue
+    files+=("$(basename "$f" .conf)")
+  done
+fi
+
+printf '%s\n' "${files[@]}" | jq -R -s \
+  --arg dir "$dir" \
+  --argjson exists "$exists" \
+  --arg active "$active" '
+  ($active | split(" ") | map(select(length > 0))) as $up
+  | (split("\n") | map(select(length > 0)) | sort) as $names
+  | {
+      dir: $dir,
+      exists: $exists,
+      interfaces: $up,
+      configs: ($names | map(. as $n | {
+        name: $n,
+        active: (($up | index($n)) != null),
+        valid: ($n | test("^[A-Za-z0-9_=+.-]{1,15}$"))
+      })),
+      extraInterfaces: ($up | map(select(. as $i | ($names | index($i)) == null)))
+    }'

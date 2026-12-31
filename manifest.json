@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "vm.vpn",
+  "name": "WireGuard VPN",
+  "version": "1.0.0",
+  "author": "jhonoryza",
+  "license": "MIT",
+  "description": "WireGuard VPN status and control for wg-quick configs in ~/vpn: bar status with connect/disconnect panel, privileged actions through pkexec.",
+  "homepage": "https://github.com/jhonoryza/omarchy-vpn",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "WireGuard VPN",
+    "description": "Shows WireGuard connection status in the bar and lists ~/vpn/*.conf configs to connect or disconnect",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "centerBegin",
+    "defaults": {
+      "configDir": "~/vpn",
+      "refreshSeconds": 2,
+      "showLabel": true
+    },
+    "schema": [
+      {
+        "key": "configDir",
+        "type": "string",
+        "label": "Config directory",
+        "defaultValue": "~/vpn",
+        "description": "Folder holding wg-quick *.conf files (the file name is the interface name)."
+      },
+      {
+        "key": "refreshSeconds",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "defaultValue": 2,
+        "description": "How often to poll wg show interfaces and the config folder."
+      },
+      {
+        "key": "showLabel",
+        "type": "boolean",
+        "label": "Show Connected/Disconnected label in the bar",
+        "defaultValue": true,
+        "description": "Off leaves only the coloured shield icon in the bar."
+      }
+    ]
+  }
+}

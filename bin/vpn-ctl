@@ -1,0 +1,101 @@
+#!/bin/bash
+# vpn-ctl — privileged wg-quick helper for the vm.vpn Omarchy shell plugin.
+# Invoked as root through pkexec, so it validates every argument and only
+# ever touches <config-dir>/<name>.conf files. Never reads or prints config
+# contents.
+#
+# Usage:
+#   vpn-ctl up     <config-dir> <name>
+#   vpn-ctl down   <config-dir> <name>
+#   vpn-ctl switch <config-dir> <new-name> <old-name>...
+#
+# switch brings down each old interface (config file in <config-dir> when it
+# exists, otherwise wg-quick's /etc/wireguard lookup) and then brings up the
+# new one, so a single polkit prompt covers the whole swap.
+set -u
+
+export LC_ALL=C
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+WG_QUICK=/usr/bin/wg-quick
+prog="${0##*/}"
+
+die() {
+  printf '%s: %s\n' "$prog" "$*" >&2
+  exit 1
+}
+
+usage() {
+  die "usage: $prog up|down|switch <config-dir> <name> [old-name...]"
+}
+
+[[ $# -ge 3 ]] || usage
+action="$1"
+dir="$2"
+shift 2
+
+[[ -x $WG_QUICK ]] || die "wg-quick not found at $WG_QUICK"
+[[ $dir == /* ]] || die "config directory must be an absolute path: $dir"
+[[ -d $dir ]] || die "config directory not found: $dir"
+dir="${dir%/}"
+[[ -n $dir ]] || dir="/"
+
+valid_name() {
+  [[ $1 =~ ^[A-Za-z0-9_=+.-]{1,15}$ ]] && [[ $1 != . && $1 != .. ]]
+}
+
+config_path() {
+  local name="$1"
+  valid_name "$name" || die "invalid interface name '$name' (wg-quick accepts 1-15 characters: letters, digits, _ = + . -)"
+  local path="$dir/$name.conf"
+  [[ -f $path ]] || die "config file not found: $path"
+  printf '%s' "$path"
+}
+
+run_wg_quick() {
+  local verb="$1"
+  local path="$2"
+  "$WG_QUICK" "$verb" "$path"
+}
+
+case "$action" in
+  up)
+    name="${1:-}"
+    [[ -n $name ]] || usage
+    path="$(config_path "$name")" || exit 1
+    run_wg_quick up "$path"
+    ;;
+  down)
+    name="${1:-}"
+    [[ -n $name ]] || usage
+    path="$(config_path "$name")" || exit 1
+    run_wg_quick down "$path"
+    ;;
+  switch)
+    new="${1:-}"
+    [[ -n $new ]] || usage
+    new_path="$(config_path "$new")" || exit 1
+    shift
+    downed=0
+    for old in "$@"; do
+      [[ -n $old ]] || continue
+      [[ $old != "$new" ]] || continue
+      valid_name "$old" || die "invalid interface name '$old'"
+      old_path="$dir/$old.conf"
+      [[ -f $old_path ]] || old_path="$old"
+      if ! run_wg_quick down "$old_path"; then
+        die "could not disconnect '$old'; '$new' was not started"
+      fi
+      downed=$((downed + 1))
+    done
+    if ! run_wg_quick up "$new_path"; then
+      if (( downed > 0 )); then
+        die "disconnected the previous VPN, but could not connect '$new'"
+      fi
+      exit 1
+    fi
+    ;;
+  *)
+    usage
+    ;;
+esac
