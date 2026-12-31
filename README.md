@@ -1,6 +1,6 @@
 # WireGuard VPN
 
-WireGuard VPN status and control in the [Omarchy](https://omarchy.org/) bar. Shows a clear green `Connected` / dimmed `Disconnected` state, and clicking the widget opens a picker for every `wg-quick` config in `~/vpn` with Connect / Disconnect buttons.
+WireGuard VPN status and control in the [Omarchy](https://omarchy.org/) bar. A compact icon-only widget — green shield-check while a tunnel is up, dimmed shield-off when disconnected — and clicking it opens a picker for every `wg-quick` config in `~/vpn` with Connect / Disconnect buttons.
 
 ![WireGuard VPN preview](preview.png)
 
@@ -22,7 +22,7 @@ The plugin id is `vm.vpn`.
 
 ## Usage
 
-- **Bar**: green shield-check + `Connected` while a WireGuard interface from the config folder is up; dimmed shield-off + `Disconnected` otherwise. The widget polls `wg show interfaces` and the config folder every 2 s, so tunnels brought up or down in a terminal show up on their own. Right-click refreshes immediately.
+- **Bar**: a 27 px icon slot like the other compact icon widgets — a green shield-check while a WireGuard interface from the config folder is up, a dimmed shield-off otherwise. Hovering shows a tooltip with the state and interface name (`WireGuard VPN: Connected · office — click to manage`) or the number of available configs when disconnected. The widget polls `wg show interfaces` and the config folder every 2 s, so tunnels brought up or down in a terminal show up on their own. Right-click refreshes immediately.
 - **Panel** (left-click the widget): lists every `*.conf` in the config folder with its state — green dot + `Connected`, or grey dot + `Disconnected`. The active row has a `Disconnect` button; inactive rows have `Connect`.
 - **Switching**: clicking `Connect` on another row while a tunnel is up brings the current interface down and the new one up in a single authorization prompt. The row caption warns `Disconnected · replaces <active>` before you click.
 - **Errors** (cancelled auth, missing config, invalid name, `wg-quick` failures) appear in a red box at the top of the panel; a successful action shows a green confirmation.
@@ -44,7 +44,6 @@ Per-widget entry in `~/.config/omarchy/shell.json`:
 |-----|------|---------|-------------|
 | `configDir` | string | `~/vpn` | Folder holding `wg-quick` `*.conf` files |
 | `refreshSeconds` | integer 1–10 | 2 | Poll interval for `wg show interfaces` and the config folder |
-| `showLabel` | boolean | true | Show the `Connected` / `Disconnected` label; off leaves only the coloured shield |
 
 ## How authentication works
 

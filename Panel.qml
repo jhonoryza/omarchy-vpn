@@ -8,10 +8,10 @@ import qs.Ui
 
 // WireGuard VPN bar widget + panel for wg-quick configs in ~/vpn.
 //
-// The bar shows a green shield + "Connected" while any WireGuard interface is
-// up, and a dimmed shield-off + "Disconnected" otherwise. State comes from a
-// short poll of `wg show interfaces` plus the config folder, so changes made
-// in a terminal show up on their own.
+// The bar shows a green shield-check icon while any WireGuard interface is
+// up, and a dimmed shield-off icon otherwise. State comes from a short poll
+// of `wg show interfaces` plus the config folder, so changes made in a
+// terminal show up on their own.
 //
 // Connect/disconnect runs bin/vpn-ctl through pkexec, so the Omarchy polkit
 // agent asks for the password. Connecting a different config while one is
@@ -27,11 +27,6 @@ Panel {
   readonly property string rawConfigDir: String(setting("configDir", "~/vpn") || "~/vpn")
   readonly property string configDir: resolveDir(rawConfigDir)
   readonly property int refreshSeconds: clampInt(setting("refreshSeconds", 2), 1, 10)
-  readonly property bool showLabel: {
-    var v = setting("showLabel", true)
-    return v === true || String(v) === "true"
-  }
-  readonly property bool verticalBar: bar ? bar.vertical === true : false
   readonly property string fontFamily: bar && bar.fontFamily ? bar.fontFamily : Style.font.family
 
   readonly property string statusScript: localPath("bin/vpn-status")
@@ -91,10 +86,9 @@ Panel {
 
   readonly property string barTooltip: connected
     ? "WireGuard VPN: Connected · " + activeNames + " — click to manage"
-    : "WireGuard VPN: Disconnected — click to manage"
+    : "WireGuard VPN: Disconnected" + (configs.length > 0 ? " · " + configs.length + (configs.length === 1 ? " config" : " configs") + " available" : "") + " — click to manage"
 
-  readonly property real barPadding: Style.space(12)
-  implicitWidth: root.verticalBar ? button.implicitWidth : (button.implicitWidth + barPadding)
+  implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
   // ---- helpers ------------------------------------------------------------
@@ -437,7 +431,6 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: root.connected ? "󰕥" : "󰦞"
-    labelText: root.showLabel && !root.verticalBar ? (root.connected ? "Connected" : "Disconnected") : ""
     active: root.connected
     activeColor: root.green
     foreground: root.barOffColor
